@@ -70,39 +70,39 @@ def ask_confirm(text: str) -> bool:
     return ctypes.windll.user32.MessageBoxW(0, text, "Windows Auto Cleaner", 0x24) == 6
 
 
-def _schedule_xml() -> str:
-    if not SCHEDULE_DAYS:
+def _schedule_xml(schedule_days: list[str]) -> str:
+    if not schedule_days:
         return """<ScheduleByDay>
         <DaysInterval>1</DaysInterval>
       </ScheduleByDay>"""
 
-    days = "".join(f"<{day} />" for day in SCHEDULE_DAYS)
+    days = "".join(f"<{day} />" for day in schedule_days)
     return f"""<ScheduleByWeek>
         <DaysOfWeek>{days}</DaysOfWeek>
         <WeeksInterval>1</WeeksInterval>
       </ScheduleByWeek>"""
 
 
-def _schedule_text() -> str:
-    if not SCHEDULE_DAYS:
-        return f"todos os dias às {RUN_TIME}"
+def _schedule_text(schedule_days: list[str], run_time: str) -> str:
+    if not schedule_days:
+        return f"todos os dias às {run_time}"
 
-    names = [DAY_NAMES_PT[day] for day in SCHEDULE_DAYS]
+    names = [DAY_NAMES_PT[day] for day in schedule_days]
 
     if len(names) == 1:
-        if SCHEDULE_DAYS[0] in ("Saturday", "Sunday"):
-            return f"todos os {names[0]}s às {RUN_TIME}"
+        if schedule_days[0] in ("Saturday", "Sunday"):
+            return f"todos os {names[0]}s às {run_time}"
 
-        return f"todas as {names[0]}s às {RUN_TIME}"
+        return f"todas as {names[0]}s às {run_time}"
 
-    if all(day in ("Saturday", "Sunday") for day in SCHEDULE_DAYS):
-        return f"todos os {', '.join(names)}s às {RUN_TIME}"
+    if all(day in ("Saturday", "Sunday") for day in schedule_days):
+        return f"todos os {', '.join(names)}s às {run_time}"
 
-    return f"todas as {', '.join(names)}s às {RUN_TIME}"
+    return f"todas as {', '.join(names)}s às {run_time}"
 
 
-def _build_task_xml(command: str, arguments: str) -> str:
-    start = datetime.now().strftime(f"%Y-%m-%dT{RUN_TIME}:00")
+def _build_task_xml(command: str, arguments: str, run_time: str, schedule_days: list[str]) -> str:
+    start = datetime.now().strftime(f"%Y-%m-%dT{run_time}:00")
 
     return f"""<?xml version="1.0" encoding="UTF-16"?>
 <Task version="1.2" xmlns="http://schemas.microsoft.com/windows/2004/02/mit/task">
@@ -113,7 +113,7 @@ def _build_task_xml(command: str, arguments: str) -> str:
     <CalendarTrigger>
       <StartBoundary>{start}</StartBoundary>
       <Enabled>true</Enabled>
-      {_schedule_xml()}
+      {_schedule_xml(schedule_days)}
     </CalendarTrigger>
   </Triggers>
   <Principals>
@@ -140,9 +140,27 @@ def _build_task_xml(command: str, arguments: str) -> str:
 """
 
 
-def install(days: int = DEFAULT_DAYS) -> tuple[bool, str]:
-    """Copia o executável e cria a tarefa agendada (roda como SYSTEM)."""
+def install(
+    days: int = DEFAULT_DAYS,
+    run_time: str = RUN_TIME,
+    schedule_days: list[str] | None = None,
+) -> tuple[bool, str]:
+    """Copia o executável e cria/atualiza a tarefa agendada (roda como SYSTEM)."""
     try:
+        if not isinstance(days, int) or days < 0:
+            return False, "A idade mínima deve ser um número inteiro maior ou igual a zero."
+
+        try:
+            datetime.strptime(run_time, "%H:%M")
+        except ValueError:
+            return False, "Horário inválido. Use o formato HH:MM."
+
+        if schedule_days is None:
+            schedule_days = SCHEDULE_DAYS.copy()
+        valid_days = {"Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"}
+        if not set(schedule_days).issubset(valid_days):
+            return False, "Um ou mais dias da semana são inválidos."
+        schedule_days = list(dict.fromkeys(schedule_days))
         INSTALL_DIR.mkdir(parents=True, exist_ok=True)
 
         run_args = f"--clean --all-users --days {days}"
@@ -160,7 +178,7 @@ def install(days: int = DEFAULT_DAYS) -> tuple[bool, str]:
             arguments = f'"{main_py}" {run_args}'
 
         xml_file = Path(tempfile.gettempdir()) / f"{TASK_NAME}.xml"
-        xml_file.write_text(_build_task_xml(command, arguments), encoding="utf-16")
+        xml_file.write_text(_build_task_xml(command, arguments, run_time, schedule_days), encoding="utf-16")
 
         try:
             result = subprocess.run(
@@ -176,7 +194,7 @@ def install(days: int = DEFAULT_DAYS) -> tuple[bool, str]:
 
         return True, (
             "Instalação concluída!\n\n"
-            f"A limpeza vai rodar {_schedule_text()} e apagar arquivos "
+            f"A limpeza vai rodar {_schedule_text(schedule_days, run_time)} e apagar arquivos "
             f"temporários com mais de {days} dias.\n"
             f"Se o PC estiver desligado nesse horário, ela roda assim que ligar.\n\n"
             f"Logs: C:\\ProgramData\\{APP_NAME}\\Logs"

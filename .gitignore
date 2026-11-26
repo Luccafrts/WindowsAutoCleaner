@@ -1,21 +1,32 @@
 # Python
 __pycache__/
 *.py[cod]
-.venv/
+*.pyo
+*.pyd
+.Python
 venv/
-.env
+.venv/
+env/
 
-# PyInstaller (arquivos gerados pelo build.bat)
-build/
-dist/
-*.spec
-
-# Logs
-logs/
-*.log
-
-# Editores / sistema
+# IDEs
 .vscode/
 .idea/
+
+# Logs e históricos
+*.log
+history.jsonl
+Logs/
+
+# Arquivos temporários
+*.tmp
+*.bak
+*.spec
+
+# Distribuição
+build/
+dist/
+
+# Sistema
 Thumbs.db
-desktop.ini
+Desktop.ini
+.DS_Store

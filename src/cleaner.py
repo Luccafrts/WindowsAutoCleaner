@@ -38,6 +38,7 @@ def clean_temp_directory(
         "files_found": 0,
         "total_bytes": 0,
         "files_deleted": 0,
+        "deleted_bytes": 0,
         "files_in_use": 0,
         "access_denied": 0,
         "errors": 0
@@ -111,6 +112,7 @@ def clean_temp_directory(
                     file_path.unlink()
 
                     stats["files_deleted"] += 1
+                    stats["deleted_bytes"] += info.st_size
 
                     # Registra individualmente cada exclusão.
                     logging.info(
