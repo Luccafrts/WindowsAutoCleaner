@@ -1,107 +1,157 @@
 # Windows Auto Cleaner
 
-Programa para Windows que limpa automaticamente a pasta `Temp` dos usuários, em horários agendados. O usuário só precisa **dar um duplo clique no executável**: ele se instala e se agenda sozinho.
+Aplicativo gratuito para Windows desenvolvido em Python. O Windows Auto
+Cleaner permite analisar e limpar arquivos temporários dos perfis de
+usuário, configurar limpezas agendadas e consultar o histórico das
+execuções por meio de uma interface gráfica.
 
-## Como funciona
+## Recursos
 
-1. O usuário executa `WindowsAutoCleaner.exe` e aceita o aviso de administrador (UAC).
-2. O programa copia a si mesmo para `C:\ProgramData\WindowsAutoCleaner\`.
-3. Ele cria uma tarefa no **Agendador de Tarefas** do Windows, rodando como `SYSTEM`.
-4. Por padrão, a tarefa roda **as segundas às 13:00** e apaga arquivos temporários com **de 0 dias ou mais**.
-5. Se o computador estiver desligado no horário, a limpeza roda assim que ele for ligado.
+-   **Interface gráfica:** navegação por páginas para Início,
+    Agendamento, Limpeza manual e Histórico.
+-   **Limpeza manual:** permite simular a limpeza ou executar a exclusão
+    dos arquivos temporários.
+-   **Agendamento automático:** configura os dias e o horário em que a
+    limpeza será executada pelo Agendador de Tarefas do Windows.
+-   **Histórico de execuções:** registra informações sobre arquivos
+    encontrados, arquivos excluídos, espaço liberado e ocorrências
+    durante a limpeza.
+-   **Suporte a vários perfis:** a rotina agendada pode processar as
+    pastas Temp dos perfis de usuário existentes no computador.
+-   **Interface sem janela de terminal:** o aplicativo pode ser iniciado
+    sem exibir o console do Python.
 
-Depois de instalado, o executável original pode ser apagado. A tarefa usa a cópia em `ProgramData`.
+## Requisitos
 
-## Instalação e remoção
+-   Windows 10 ou Windows 11.
+-   Para executar pelo código-fonte: Python 3.10 ou superior.
+-   Permissão de administrador para configurar a tarefa agendada e
+    executar operações que exijam elevação.
 
-**Instalar:** dê duplo clique em `WindowsAutoCleaner.exe`. Uma caixa de diálogo confirma a instalação.
+## Como baixar
 
-**Desinstalar:** dê duplo clique em `Desinstalar_WindowsAutoCleaner.exe`. Ele remove a tarefa agendada e apaga `C:\ProgramData\WindowsAutoCleaner` (programa e logs).
+Acesse a página **Releases** deste repositório e baixe o instalador mais
+recente:
 
-Rodar o instalador de novo não cria tarefas duplicadas: a tarefa `WindowsAutoCleaner` é sobrescrita com a configuração mais recente.
+**[Baixar Windows Auto Cleaner](../../releases/latest)**
 
-> O executável não é assinado digitalmente, então o Windows SmartScreen ou o antivírus podem exibir um aviso. Se confiar na origem, escolha "Mais informações" > "Executar assim mesmo".
+Se ainda não houver uma versão publicada na seção Releases, consulte a
+seção [Executar pelo código-fonte](#executar-pelo-código-fonte).
 
-## Uso pela linha de comando
+## Instalação
 
-Sem `--clean`, o programa roda em **modo simulação**: apenas informa o que seria apagado.
+1.  Baixe o instalador `WindowsAutoCleaner.exe` na página de Releases.
+2.  Execute o arquivo.
+3.  Autorize a solicitação do Windows (UAC), quando aparecer.
+4.  Siga as instruções apresentadas pelo programa.
 
-```bat
-:: Simulação, só o usuário atual
-python src\main.py
+A configuração do agendamento é feita pela própria interface do
+aplicativo. Para alterar os dias ou o horário, abra a página
+**Agendamento**, ajuste as opções e salve a configuração.
 
-:: Simulação, todos os perfis, arquivos com mais de 7 dias
-python src\main.py --all-users --days 7
+> **Aviso:** o executável pode não possuir assinatura digital. Por isso,
+> o Windows SmartScreen ou o antivírus pode exibir um alerta. Baixe o
+> programa somente pela página oficial de Releases deste repositório e
+> verifique os arquivos antes de executá-los.
 
-:: Limpeza real
-python src\main.py --clean --days 7
+## Executar pelo código-fonte
+
+1.  Instale o Python.
+
+2.  Clone este repositório:
+
+    ``` powershell
+    git clone https://github.com/SEU_USUARIO/WindowsAutoCleaner.git
+    ```
+
+3.  Entre na pasta do projeto:
+
+    ``` powershell
+    cd WindowsAutoCleaner
+    ```
+
+4.  Instale as dependências do projeto, caso exista um arquivo
+    `requirements.txt`:
+
+    ``` powershell
+    pip install -r requirements.txt
+    ```
+
+5.  Inicie a interface:
+
+    ``` powershell
+    pythonw src\interface\app.py
+    ```
+
+Para executar pelo terminal e visualizar mensagens de diagnóstico, use:
+
+``` powershell
+python src\interface\app.py
 ```
 
-| Opção | O que faz |
-|---|---|
-| `--clean` | Apaga de verdade. Sem ela, é só simulação. |
-| `--days N` | Só considera arquivos modificados há mais de N dias (padrão: 0). |
-| `--all-users` | Inclui todos os perfis de usuário, não só o atual. |
-| `--install` | Instala e agenda a limpeza (pede administrador). |
-| `--uninstall` | Remove a tarefa agendada. |
+> Substitua `SEU_USUARIO` pelo nome da sua conta do GitHub. Se o projeto
+> não tiver `requirements.txt`, instale as dependências indicadas na
+> configuração do projeto.
 
-## Configuração do agendamento
+## Segurança e funcionamento
 
-No topo de `src/installer.py`:
+Como o programa remove arquivos, a limpeza foi projetada para agir de
+forma conservadora:
 
-```python
-DEFAULT_DAYS = 0              # idade mínima dos arquivos, em dias
-RUN_TIME = "13:00"            # horário da limpeza
-SCHEDULE_DAYS = ["Monday"]    # dias da semana; [] = todos os dias
+-   **Simulação antes da exclusão:** utilize o modo de simulação para
+    conferir o que seria removido antes de executar uma limpeza real.
+-   **Arquivos temporários:** a limpeza é direcionada às pastas Temp dos
+    perfis de usuário.
+-   **Links e junctions:** links simbólicos e pontos de nova análise
+    (reparse points) devem ser ignorados para evitar alcançar conteúdo
+    fora da pasta de destino.
+-   **Arquivos em uso:** arquivos que não podem ser removidos, por
+    estarem em uso ou inacessíveis, são ignorados.
+-   **Histórico:** as execuções são registradas para permitir consultar
+    os resultados posteriormente.
+
+A tarefa agendada pode ser executada com a conta `SYSTEM`, permitindo
+que a rotina alcance as pastas temporárias de diferentes usuários. Por
+esse motivo, revise as configurações e teste a simulação antes de
+habilitar a limpeza automática em computadores importantes.
+
+## Dados e registros
+
+O aplicativo mantém registros locais de execução. Em instalações que
+utilizam os caminhos padrão do Windows, os dados são armazenados em:
+
+``` text
+C:\ProgramData\WindowsAutoCleaner\Logs\
 ```
 
-Os dias devem estar em inglês (`Monday`, `Tuesday`, `Wednesday`, `Thursday`, `Friday`, `Saturday`, `Sunday`). Depois de alterar, gere o executável de novo e reinstale.
-
-## Gerando o executável
-
-Requisitos: Windows e Python 3.10 ou superior (desenvolvido e testado com Python 3.14 no Windows 11).
-
-```bat
-build.bat
-```
-
-Isso gera, em `dist\`:
-
-- `WindowsAutoCleaner.exe` (instalador e programa de limpeza)
-- `Desinstalar_WindowsAutoCleaner.exe` (desinstalador)
-
-O `build.bat` usa o [PyInstaller](https://pyinstaller.org). O programa só depende da biblioteca padrão do Python.
-
-## Segurança
-
-Como o programa apaga arquivos, ele foi escrito de forma conservadora:
-
-- **Modo simulação por padrão.** Nada é apagado sem `--clean`.
-- **Só apaga arquivos regulares** com data de modificação mais antiga que o limite de dias.
-- **Ignora links simbólicos e junctions** (reparse points), tanto de arquivos quanto de pastas, e não entra neles. Isso evita apagar conteúdo fora do `Temp` por engano.
-- **Arquivos em uso são pulados**, sem forçar a exclusão.
-- **Limpa apenas** `AppData\Local\Temp` de cada perfil de usuário. Perfis de sistema e perfis padrão (`Default`, `Public` etc.) são ignorados.
-- **Registro completo:** cada arquivo excluído é gravado em `C:\ProgramData\WindowsAutoCleaner\Logs\cleanup.log`, com um resumo no final de cada execução.
-
-A tarefa agendada roda como `SYSTEM` com privilégios elevados, para conseguir limpar o `Temp` de todos os usuários. Por isso, teste sempre em modo simulação antes de instalar em máquinas importantes.
-
-## Limitações
-
-- Apenas Windows.
-- Limpa só `AppData\Local\Temp` dos perfis. Não limpa `C:\Windows\Temp` nem caches de navegador.
-- Remove arquivos, mas não remove pastas vazias.
-- O executável não é assinado digitalmente.
+O histórico da interface é armazenado em `history.jsonl`. Os registros
+podem conter informações sobre as operações realizadas, mas não devem
+incluir conteúdo dos arquivos removidos.
 
 ## Estrutura do projeto
 
-```
+``` text
 WindowsAutoCleaner/
-├── build.bat              # gera os executáveis com PyInstaller
-└── src/
-    ├── main.py            # ponto de entrada e linha de comando
-    ├── cleaner.py         # lógica de limpeza de uma pasta Temp
-    ├── profiles.py        # lista os perfis de usuário (registro do Windows)
-    ├── installer.py       # instalação e tarefa agendada
-    ├── desinstalar.py     # ponto de entrada do desinstalador
-    └── diagnostico.py     # mostra links/junctions nos perfis (não apaga nada)
+├── src/
+│   ├── main.py
+│   ├── cleaner.py
+│   ├── profiles.py
+│   ├── installer.py
+│   ├── history.py
+│   └── interface/
+│       ├── app.py
+│       └── translations.py
+└── README.md
 ```
+
+## Contribuições
+
+Sugestões, relatos de bugs e melhorias são bem-vindos. Abra uma
+**Issue** neste repositório para relatar um problema ou propor uma
+melhoria.
+
+## Licença
+
+A licença do projeto deve ser definida pelo mantenedor. Até que um
+arquivo `LICENSE` seja incluído no repositório, não presuma que o código
+esteja liberado para redistribuição ou modificação.
